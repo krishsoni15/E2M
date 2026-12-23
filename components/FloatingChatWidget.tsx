@@ -397,7 +397,7 @@ export function FloatingChatWidget() {
         onClick={() => setIsOpen((v) => !v)}
         aria-label={isOpen ? 'Close E2M AI Sales Assistant' : 'Open E2M AI Sales Assistant'}
         className={`group relative cursor-pointer items-center gap-2.5 rounded-full border-2 border-white bg-gradient-to-r from-[#14161B] via-[#1C1C1C] to-[#1E243B] px-3.5 py-2.5 text-white shadow-[0_14px_34px_rgba(0,0,0,0.38)] ring-1 ring-black/15 transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.03] hover:border-[#F35700]/80 hover:shadow-[0_18px_40px_rgba(22,56,251,0.32)] sm:px-4 ${
-          isOpen ? 'hidden sm:flex' : 'flex animate-launcher-float'
+          isOpen ? 'hidden sm:flex' : 'flex'
         }`}
       >
         <span className="relative flex h-8 w-8 items-center justify-center rounded-xl bg-[#1638FB] p-1 text-white shadow-inner transition-transform duration-200 group-hover:rotate-3">
