@@ -3,7 +3,6 @@
 import React from 'react';
 
 function renderInline(text: string): React.ReactNode[] {
-  // Handle **bold**, `code`, markdown links [label](url), and bare https:// URLs
   const parts: React.ReactNode[] = [];
   const regex = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)]+\)|https?:\/\/[^\s)<>]+)/g;
   let lastIdx = 0;
@@ -75,17 +74,27 @@ function renderInline(text: string): React.ReactNode[] {
   return parts;
 }
 
+function parseTableRow(line: string): string[] {
+  return line
+    .trim()
+    .replace(/^\|/, '')
+    .replace(/\|$/, '')
+    .split('|')
+    .map((c) => c.trim());
+}
+
 export function MarkdownText({ content }: { content: string }) {
   const lines = content.split('\n');
   const blocks: React.ReactNode[] = [];
   let listItems: string[] = [];
+  let tableRows: string[] = [];
 
   const flushList = (keyPrefix: number) => {
     if (listItems.length === 0) return;
     blocks.push(
       <ul key={`list-${keyPrefix}`} className="my-2 space-y-1.5 pl-4">
         {listItems.map((item, idx) => (
-          <li key={idx} className="relative pl-2 text-[14.5px] leading-relaxed text-[#2A2E37]">
+          <li key={idx} className="relative pl-2 text-[14px] leading-relaxed text-[#2A2E37]">
             <span className="absolute -left-3 top-[9px] h-1.5 w-1.5 rounded-full bg-[#1638FB]" />
             {renderInline(item)}
           </li>
@@ -95,12 +104,57 @@ export function MarkdownText({ content }: { content: string }) {
     listItems = [];
   };
 
+  const flushTable = (keyPrefix: number) => {
+    if (tableRows.length === 0) return;
+    const filtered = tableRows.filter((r) => !/^\|?[\s:-]+\|/.test(r.trim()));
+    if (filtered.length > 0) {
+      const headers = parseTableRow(filtered[0]);
+      const bodyRows = filtered.slice(1).map(parseTableRow);
+      blocks.push(
+        <div key={`tbl-${keyPrefix}`} className="my-2.5 overflow-x-auto rounded-lg border border-[#E4E6EB]">
+          <table className="w-full border-collapse text-left text-xs">
+            <thead className="bg-[#F5F7FA] text-[#1C1C1C]">
+              <tr>
+                {headers.map((h, i) => (
+                  <th key={i} className="border-b border-[#E4E6EB] px-2.5 py-1.5 font-semibold whitespace-nowrap">
+                    {renderInline(h)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {bodyRows.map((row, ri) => (
+                <tr key={ri} className="even:bg-[#FAFBFD]">
+                  {row.map((cell, ci) => (
+                    <td key={ci} className="border-b border-[#F0F2F5] px-2.5 py-1.5 text-[#2A2E37]">
+                      {renderInline(cell)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    }
+    tableRows = [];
+  };
+
   lines.forEach((rawLine, idx) => {
     const line = rawLine.trim();
     if (!line) {
       flushList(idx);
+      flushTable(idx);
       return;
     }
+
+    if (line.startsWith('|') && line.endsWith('|')) {
+      flushList(idx);
+      tableRows.push(line);
+      return;
+    }
+
+    flushTable(idx);
 
     if (/^[-*•]\s+/.test(line)) {
       listItems.push(line.replace(/^[-*•]\s+/, ''));
@@ -120,13 +174,13 @@ export function MarkdownText({ content }: { content: string }) {
     }
 
     blocks.push(
-      <p key={`p-${idx}`} className="text-[14.5px] leading-relaxed text-[#2A2E37] not-first:mt-2">
+      <p key={`p-${idx}`} className="text-[14px] leading-relaxed text-[#2A2E37] not-first:mt-2">
         {renderInline(line)}
       </p>
     );
   });
 
   flushList(lines.length);
+  flushTable(lines.length);
   return <div>{blocks}</div>;
 }
-
