@@ -33,7 +33,6 @@ const STARTER_CHIPS = [
 ];
 
 function formatCompactPlan(plan: string): string {
-  // e.g. "Standard ($1,299/mo · 30–35 hrs · 1 platform)" -> "Standard · $1,299/mo"
   const m = plan.match(/^([^(]+)\(([^·)]+)/);
   if (m) return `${m[1].trim()} · ${m[2].trim()}`;
   return plan;
@@ -122,41 +121,47 @@ export function FloatingChatWidget() {
   const latestAssistant = [...messages].reverse().find((m) => m.role === 'assistant');
 
   return (
-    <div className="fixed right-3 bottom-3 z-50 flex flex-col items-end gap-3 font-sans sm:right-5 sm:bottom-5">
-      {/* Floating Chat Window */}
+    <div
+      className={`fixed z-50 flex flex-col items-end font-sans ${
+        isOpen
+          ? 'inset-2 sm:inset-auto sm:right-5 sm:bottom-5 sm:gap-3'
+          : 'right-3 bottom-3 sm:right-5 sm:bottom-5'
+      }`}
+    >
+      {/* Responsive Chat Window: Full-fit clean sheet on mobile, 460px floating drawer on desktop */}
       {isOpen && (
-        <div className="animate-widget-in flex h-[min(660px,calc(100dvh-92px))] w-[min(460px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl border border-[#DCE0E8] bg-white/98 shadow-[0_24px_70px_rgba(10,16,32,0.28)] backdrop-blur-xl">
+        <div className="animate-widget-in flex h-full w-full flex-col overflow-hidden rounded-2xl border border-[#DCE0E8] bg-white/98 shadow-[0_24px_70px_rgba(10,16,32,0.28)] backdrop-blur-xl sm:h-[min(660px,calc(100dvh-96px))] sm:w-[min(460px,calc(100vw-40px))]">
           {/* E2M Signature Top Gradient Line */}
           <div className="h-[3px] w-full shrink-0 bg-gradient-to-r from-[#F35700] via-[#1638FB] to-[#F35700]" />
 
           {/* Clean Single-Line Header */}
-          <div className="flex shrink-0 items-center justify-between gap-2 bg-gradient-to-r from-[#14161B] via-[#1C1C1C] to-[#181E32] px-4 py-3 text-white">
+          <div className="flex shrink-0 items-center justify-between gap-2 bg-gradient-to-r from-[#14161B] via-[#1C1C1C] to-[#181E32] px-3.5 py-2.5 text-white sm:px-4 sm:py-3">
             <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 p-1.5 ring-1 ring-white/15">
-                <E2MLogo className="h-6 w-6 text-white" />
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 p-1 ring-1 ring-white/15 sm:h-9 sm:w-9 sm:p-1.5">
+                <E2MLogo className="h-5 w-5 text-white sm:h-6 sm:w-6" />
               </div>
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="whitespace-nowrap text-sm font-bold leading-none tracking-tight">
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <span className="whitespace-nowrap text-[13.5px] font-bold leading-none tracking-tight sm:text-sm">
                     E2M Sales AI
                   </span>
-                  <span className="whitespace-nowrap rounded-full border border-[#F35700]/40 bg-[#F35700]/20 px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wider text-[#FF9259]">
+                  <span className="whitespace-nowrap rounded-full border border-[#F35700]/40 bg-[#F35700]/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#FF9259] sm:px-2 sm:text-[9.5px]">
                     Prototype
                   </span>
                 </div>
-                <p className="mt-1 flex items-center gap-1.5 truncate text-[11px] text-white/70">
+                <p className="mt-1 flex items-center gap-1.5 truncate text-[10.5px] text-white/70 sm:text-[11px]">
                   <span className="inline-block h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-emerald-400" />
                   <span className="truncate">Unofficial Prototype · Hybrid RAG</span>
                 </p>
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1">
+            <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
               <button
                 type="button"
                 onClick={() => setProvider((p) => (p === 'groq' ? 'gemini' : 'groq'))}
                 title="Switch LLM provider (Groq / Gemini)"
-                className="mr-0.5 cursor-pointer rounded-md border border-white/15 bg-white/10 px-2 py-1 font-mono text-[10.5px] font-semibold text-white/90 transition hover:border-white/30 hover:bg-white/20"
+                className="mr-0.5 cursor-pointer rounded-md border border-white/15 bg-white/10 px-2 py-1 font-mono text-[10px] font-semibold text-white/90 transition hover:border-white/30 hover:bg-white/20 sm:text-[10.5px]"
               >
                 {provider === 'groq' ? 'Groq' : 'Gemini'}
               </button>
@@ -180,8 +185,8 @@ export function FloatingChatWidget() {
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                title="Minimize"
-                className="cursor-pointer rounded-lg p-1.5 text-white/70 transition hover:bg-white/10 hover:text-white"
+                title="Close chat"
+                className="cursor-pointer rounded-lg p-1.5 text-white/80 transition hover:bg-white/10 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -190,7 +195,7 @@ export function FloatingChatWidget() {
 
           {/* Clean Lead Summary Strip */}
           {leadProfile && leadProfile.recommendedPlan && (
-            <div className="animate-msg-in flex shrink-0 items-center justify-between gap-2 border-b border-[#E7EAF2] bg-gradient-to-r from-[#F4F6FF] to-[#FFF6F1] px-4 py-2 text-xs">
+            <div className="animate-msg-in flex shrink-0 items-center justify-between gap-2 border-b border-[#E7EAF2] bg-gradient-to-r from-[#F4F6FF] to-[#FFF6F1] px-3.5 py-2 text-xs sm:px-4">
               <span className="truncate font-semibold text-[#1638FB]">
                 Match: {formatCompactPlan(leadProfile.recommendedPlan)}
               </span>
@@ -207,14 +212,14 @@ export function FloatingChatWidget() {
           )}
 
           {/* Messages */}
-          <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto bg-[#F7F8FB] px-4 py-4">
+          <div ref={scrollRef} className="flex-1 space-y-3.5 overflow-y-auto overscroll-contain bg-[#F7F8FB] px-3 py-3.5 sm:space-y-4 sm:px-4 sm:py-4">
             {messages.length === 0 ? (
-              <div className="animate-msg-in space-y-3.5">
-                <div className="flex items-start gap-2.5">
+              <div className="animate-msg-in space-y-3">
+                <div className="flex items-start gap-2 sm:gap-2.5">
                   <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1C1C1C] p-1 text-white shadow-2xs">
                     <E2MLogo className="h-5 w-5 text-white" />
                   </div>
-                  <div className="rounded-2xl rounded-tl-sm border border-[#E4E6EB] bg-white px-4 py-3 text-[13.5px] leading-relaxed text-[#2A2E37] shadow-2xs">
+                  <div className="rounded-2xl rounded-tl-sm border border-[#E4E6EB] bg-white px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[#2A2E37] shadow-2xs sm:px-4 sm:py-3">
                     Hi! I&apos;m E2M&apos;s AI Sales Assistant (unofficial prototype). Tell me what
                     services or platforms your agency needs, your monthly hours, and budget — I&apos;ll
                     match the right plan with verified links.
@@ -227,7 +232,7 @@ export function FloatingChatWidget() {
                       key={chip}
                       type="button"
                       onClick={() => sendMessage(chip)}
-                      className="group flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-[#E4E6EB] bg-white px-3.5 py-2.5 text-left text-[12.5px] font-medium text-[#1C1C1C] shadow-2xs transition-all duration-150 hover:-translate-y-0.5 hover:border-[#1638FB]/50 hover:text-[#1638FB] hover:shadow-xs"
+                      className="group flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-[#E4E6EB] bg-white px-3 py-2.5 text-left text-[12.5px] font-medium text-[#1C1C1C] shadow-2xs transition-all duration-150 hover:-translate-y-0.5 hover:border-[#1638FB]/50 hover:text-[#1638FB] hover:shadow-xs sm:px-3.5"
                     >
                       <span>{chip}</span>
                       <ArrowUpRight className="h-3.5 w-3.5 shrink-0 opacity-50 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
@@ -239,7 +244,7 @@ export function FloatingChatWidget() {
               messages.map((msg) => (
                 <div
                   key={msg.id}
-                  className={`animate-msg-in flex gap-2.5 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                  className={`animate-msg-in flex gap-2 sm:gap-2.5 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
                   {msg.role === 'assistant' && (
                     <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1C1C1C] p-1 text-white shadow-2xs">
@@ -248,7 +253,7 @@ export function FloatingChatWidget() {
                   )}
 
                   <div
-                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-[13.5px] ${
+                    className={`max-w-[88%] break-words [overflow-wrap:anywhere] rounded-2xl px-3.5 py-2.5 text-[13.5px] sm:max-w-[85%] sm:px-4 sm:py-3 ${
                       msg.role === 'user'
                         ? 'rounded-tr-sm bg-gradient-to-br from-[#1638FB] to-[#0D2AE0] text-white shadow-xs'
                         : 'rounded-tl-sm border border-[#E4E6EB] bg-white text-[#1C1C1C] shadow-2xs'
@@ -288,9 +293,9 @@ export function FloatingChatWidget() {
                                 href={cite.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#E4E6EB] bg-[#F8F9FB] px-2 py-0.5 text-[11px] font-medium text-[#333333] transition hover:border-[#1638FB] hover:text-[#1638FB]"
+                                className="inline-flex max-w-full cursor-pointer items-center gap-1 rounded-md border border-[#E4E6EB] bg-[#F8F9FB] px-2 py-0.5 text-[11px] font-medium text-[#333333] transition hover:border-[#1638FB] hover:text-[#1638FB]"
                               >
-                                <span className="max-w-[165px] truncate">{cite.title}</span>
+                                <span className="max-w-[160px] truncate">{cite.title}</span>
                                 <ExternalLink className="h-2.5 w-2.5 shrink-0" />
                               </a>
                             ))}
@@ -339,17 +344,17 @@ export function FloatingChatWidget() {
             )}
           </div>
 
-          {/* Clean Wrapping Follow-up Chips (No Horizontal Scrollbar) */}
+          {/* Clean Wrapping Follow-up Chips */}
           {latestAssistant?.suggestedFollowUps &&
             latestAssistant.suggestedFollowUps.length > 0 &&
             !loading && (
-              <div className="flex shrink-0 flex-wrap gap-1.5 border-t border-[#ECEEF2] bg-white px-3.5 py-2.5">
+              <div className="flex shrink-0 flex-wrap gap-1.5 border-t border-[#ECEEF2] bg-white px-3 py-2 sm:px-3.5 sm:py-2.5">
                 {latestAssistant.suggestedFollowUps.slice(0, 2).map((q) => (
                   <button
                     key={q}
                     type="button"
                     onClick={() => sendMessage(q)}
-                    className="cursor-pointer rounded-full border border-[#E4E6EB] bg-[#F8F9FB] px-3 py-1 text-left text-[11px] font-medium text-[#333333] transition hover:border-[#1638FB] hover:bg-[#1638FB]/5 hover:text-[#1638FB]"
+                    className="cursor-pointer rounded-full border border-[#E4E6EB] bg-[#F8F9FB] px-2.5 py-1 text-left text-[11px] font-medium text-[#333333] transition hover:border-[#1638FB] hover:bg-[#1638FB]/5 hover:text-[#1638FB] sm:px-3"
                   >
                     {q}
                   </button>
@@ -357,27 +362,27 @@ export function FloatingChatWidget() {
               </div>
             )}
 
-          {/* Input */}
+          {/* Input (16px on mobile prevents iOS Safari auto-zoom) */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
               sendMessage();
             }}
-            className="shrink-0 border-t border-[#E4E6EB] bg-white p-3"
+            className="shrink-0 border-t border-[#E4E6EB] bg-white p-2.5 sm:p-3"
           >
-            <div className="flex items-center gap-2 rounded-xl border border-[#D8DCE3] bg-[#F8F9FB] px-3.5 py-2 transition focus-within:border-[#1638FB] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#1638FB]/15">
+            <div className="flex items-center gap-2 rounded-xl border border-[#D8DCE3] bg-[#F8F9FB] px-3 py-1.5 transition focus-within:border-[#1638FB] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#1638FB]/15 sm:px-3.5 sm:py-2">
               <input
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Ask about services, hours, or plans..."
                 disabled={loading}
-                className="flex-1 bg-transparent text-[13.5px] text-[#1C1C1C] placeholder:text-[#8A909E] focus:outline-none"
+                className="min-w-0 flex-1 bg-transparent text-base text-[#1C1C1C] placeholder:text-[#8A909E] focus:outline-none sm:text-[13.5px]"
               />
               <button
                 type="submit"
                 disabled={!input.trim() || loading}
-                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg bg-[#1638FB] text-white transition hover:bg-[#0726D9] disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[#1638FB] text-white transition hover:bg-[#0726D9] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Send className="h-3.5 w-3.5" />
               </button>
@@ -386,13 +391,13 @@ export function FloatingChatWidget() {
         </div>
       )}
 
-      {/* Bottom-Right Animated Launcher Button */}
+      {/* Bottom-Right Animated Launcher Button (hidden on mobile while full-screen sheet is open) */}
       <button
         type="button"
         onClick={() => setIsOpen((v) => !v)}
         aria-label={isOpen ? 'Close E2M AI Sales Assistant' : 'Open E2M AI Sales Assistant'}
-        className={`group relative flex cursor-pointer items-center gap-2.5 rounded-full border-2 border-white bg-gradient-to-r from-[#14161B] via-[#1C1C1C] to-[#1E243B] px-3.5 py-2.5 text-white shadow-[0_14px_34px_rgba(0,0,0,0.38)] ring-1 ring-black/15 transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.03] hover:border-[#F35700]/80 hover:shadow-[0_18px_40px_rgba(22,56,251,0.32)] sm:px-4 ${
-          !isOpen ? 'animate-launcher-float' : ''
+        className={`group relative cursor-pointer items-center gap-2.5 rounded-full border-2 border-white bg-gradient-to-r from-[#14161B] via-[#1C1C1C] to-[#1E243B] px-3.5 py-2.5 text-white shadow-[0_14px_34px_rgba(0,0,0,0.38)] ring-1 ring-black/15 transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.03] hover:border-[#F35700]/80 hover:shadow-[0_18px_40px_rgba(22,56,251,0.32)] sm:px-4 ${
+          isOpen ? 'hidden sm:flex' : 'flex animate-launcher-float'
         }`}
       >
         <span className="relative flex h-8 w-8 items-center justify-center rounded-xl bg-[#1638FB] p-1 text-white shadow-inner transition-transform duration-200 group-hover:rotate-3">
@@ -413,7 +418,7 @@ export function FloatingChatWidget() {
             {isOpen ? 'Close AI Chat' : 'E2M AI Sales Chat'}
           </span>
           {!isOpen && (
-            <span className="hidden text-[10px] font-medium text-white/75 sm:block">
+            <span className="block text-[10px] font-medium text-white/75">
               Unofficial Prototype
             </span>
           )}
