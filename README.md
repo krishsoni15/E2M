@@ -1,149 +1,289 @@
 # E2M AI Sales Assistant (Unofficial Prototype)
 
-An independent, unofficial **AI Sales Assistant prototype** built for **E2M Solutions** (`https://www.e2msolutions.com`), combining **WebHarvest** (website crawling & visual asset mirroring) with a **VectorMind-style Hybrid RAG pipeline** (dense vector search + BM25 lexical ranking + Reciprocal Rank Fusion).
+> **WebHarvest** (Website Crawling & Asset Mirroring) + **VectorMind / VectorGallery** (Hybrid Vector + BM25 RAG & Grounding) unified into a production-ready **AI Sales Assistant, Plan Recommender, and Lead Qualification System** — usable both as an unofficial E2M Solutions prototype and as an open developer template for **any** company website.
 
-- **Route `/`:** Exact mirrored E2M Solutions website (`public/e2m-clone/`) with a floating bottom-right **E2M AI Sales Chat** widget.
-- **Route `/assistant`:** Full-screen 2-column workspace showing live **Lead Qualification**, **Plan Recommendation**, **RAG Telemetry**, **Grounding Scores**, and **Source Citations**.
+[![Next.js](https://img.shields.io/badge/Next.js-16.2-black?style=flat-square&logo=next.js)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19.2-61DAFB?style=flat-square&logo=react)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38B2AC?style=flat-square&logo=tailwind-css)](https://tailwindcss.com/)
+[![Supabase](https://img.shields.io/badge/Supabase-pgvector%20Ready-3ECF8E?style=flat-square&logo=supabase)](https://supabase.com/)
+[![Groq](https://img.shields.io/badge/LLM-Groq%20%2B%20Gemini-F55036?style=flat-square)](https://groq.com/)
+
+- **Route `/`:** Full mirrored E2M Solutions website (`public/e2m-clone/`, 206 localized assets) with a floating bottom-right **E2M AI Sales Chat** widget.
+- **Route `/assistant`:** Full-screen 2-column workspace displaying live **Lead Qualification Progress**, **Plan & Budget Fit**, **RAG Telemetry**, **Grounding Scores**, and **Verified Source Citations**.
 
 ---
 
-## 1. Interview Pitch (What to Say Tomorrow)
+## Table of Contents
 
-> *"Before coming to the interview, I researched E2M's business model and noticed you build AI assistants and lead qualification systems for clients. To show how I'd combine my WebHarvest crawling project and VectorMind RAG architecture to solve a real business problem, I built an unofficial AI Sales Assistant prototype grounded on E2M's public website. It answers service questions with verified source citations, qualifies leads across turns by tracking platforms, hours, and budget, recommends the right pricing tier, avoids hallucinations, and hands off qualified leads to Book a Growth Call. Can I show you a quick live demo?"*
+1. [Why I Built This & What Problem It Solves](#1-why-i-built-this--what-problem-it-solves)
+2. [How It Combines WebHarvest + VectorMind](#2-how-it-combines-webharvest--vectormind)
+3. [System Architecture & Pipeline](#3-system-architecture--pipeline)
+4. [Algorithms Explained (Step-by-Step)](#4-algorithms-explained-step-by-step)
+5. [Security, Privacy & Anti-Hallucination Guardrails](#5-security-privacy--anti-hallucination-guardrails)
+6. [Developer Quickstart (Adapt for Any Website)](#6-developer-quickstart-adapt-for-any-website)
+7. [Deploying to Vercel & Optional Supabase / Redis](#7-deploying-to-vercel--optional-supabase--redis)
+8. [Interview Pitch & Technical Q&A Cheat Sheet](#8-interview-pitch--technical-qa-cheat-sheet)
 
 ---
 
-## 2. Tech Stack & Architecture
+## 1. Why I Built This & What Problem It Solves
 
-| Component | Technology Used | Purpose |
+### Business Problem
+Agencies evaluating a white-label partner rarely have simple yes/no questions. They ask multi-variable questions like:
+- *"I run a digital agency and need WordPress development."*
+- *"We need ~30 hours/month with a $1,500 budget."*
+- *"What if we also add Shopify?"*
+
+Static pricing tables force visitors to read multiple service pages, manually cross-check platform limits (`1` platform vs `2` platforms vs `multi-stack`), and guess whether their budget fits before booking a call.
+
+### Technical & RAG Problems Solved
+
+| Challenge | What Fails in Naive Chatbots | How This System Solves It |
 |---|---|---|
-| **Frontend** | Next.js 16 (App Router), React 19, Tailwind CSS v4, Lucide Icons | Mirrored E2M UI + bottom-right floating chat widget (`/`) and full qualification dashboard (`/assistant`) |
-| **Backend** | Next.js Serverless API Routes (`/api/chat`, `/api/health`) | Hybrid search, lead qualification, LLM orchestration, grounding verification, caching |
-| **Data Collection** | **WebHarvest** (`CrawlEngine`) + `cheerio` | Crawled 75 pages (0 errors), mirrored 206 homepage visual assets (`public/e2m-clone/`), extracted 59 canonical pages |
-| **Embeddings** | Google Gemini `gemini-embedding-001` (`768`-dim) | Dense semantic vectors for priority sales/pricing/AI/service chunks and runtime queries |
-| **Retrieval Engine** | **Hybrid Search** (Cosine Vector + BM25 + RRF) | Fuses semantic intent with exact keyword/pricing matches via Reciprocal Rank Fusion (`k = 60`) |
-| **Vector Store** | Local JSON Vector Store (`data/e2m_knowledge.json`) + **Supabase `pgvector`** ready (`supabase/schema.sql`) | Works zero-config locally & on Vercel (`2.2 MB`), and switches to Supabase `hybrid_search_e2m` RPC when env vars are provided |
-| **LLM** | **Groq** (`openai/gpt-oss-120b`) + **Google Gemini** (`gemini-2.5-flash`) | Fast low-latency sales responses with automatic failover + UI provider switcher |
-| **Caching** | **Upstash Redis** + In-Memory TTL fallback (`lib/cache.ts`) | Caches responses by normalized query + recent conversation state (`0–2 ms` cache hits) |
+| **Exact Pricing vs Intent** | Pure vector search blurs numbers (`$1,299` vs `$2,099`) and platform names (`Shopify` vs `WooCommerce`) | **Hybrid Search** fusing 768-dim Gemini embeddings with BM25 lexical scoring via Reciprocal Rank Fusion (`k=60`) |
+| **HTML Icon Pricing Tables** | E2M pricing tables render Yes/No features as empty `<div class="yes"></div>` / `<div class="no"></div>` CSS cells, leaving plain scrapers blind | Custom `cheerio` table parser translates `.yes`/`.no` cells into structured `"Yes (Included)"` / `"No (Not included)"` rows |
+| **Context Loss on Short Follow-Ups** | Asking *"What if I also need Shopify?"* lacks `"WordPress"`, `"30 hours"`, and `"$1,500"` in the last query | **Multi-turn Lead State Machine** aggregates entities across prior turns and builds context-aware retrieval queries |
+| **LLM Hallucinations** | Unconstrained LLMs invent discounts, SLAs, or fake URLs | Strict context-only system prompt + post-generation **Grounding Score** verifying every number & claim |
+| **Repeated Boilerplate Noise** | 25+ white-label pages share identical FAQ/testimonial blocks that crowd out unique chunks | Cross-page SHA-1 paragraph deduplication reduces 1,180 raw chunks to **552 dense unique chunks** |
 
-### End-to-End Architecture Flow
+---
+
+## 2. How It Combines WebHarvest + VectorMind
+
+This repository brings together architectural patterns from two of my earlier projects:
+
+1. **[WebHarvest](https://github.com/krishsoni15/WebHarvest) — Data Collection & Website Mirroring**
+   - Uses `CrawlEngine` (HTTP fast path + adaptive Playwright Chromium fallback, concurrency control, DNS/redirect safety, and offline asset localization).
+   - Captured **75 pages** (`0` errors) for the RAG corpus and mirrored **206 visual assets** (stylesheets, `New Grotesk` fonts, scripts, SVGs, `.webp`/`.png` images) into `public/e2m-clone/` so the assistant runs directly on top of the cloned site.
+   - Includes a standalone `fetch` + `cheerio` crawler fallback in `scripts/crawl-e2m.ts` so the repository builds and runs independently on Vercel without external workspace dependencies.
+
+2. **[VectorMind / VectorGallery](https://github.com/krishsoni15/VectorGallery) — Hybrid RAG & Grounding Engine**
+   - Dual-mode vector architecture: zero-config local vector store (`data/e2m_knowledge.json`, `2.2 MB`) out of the box, with a drop-in **Supabase `pgvector` + `tsvector` GIN** schema (`supabase/schema.sql`, `hybrid_search_e2m` RPC) for cloud scale.
+   - Multi-signal retrieval (dense embeddings + lexical smart matching + RRF fusion), response caching (Upstash Redis + TTL fallback), and post-generation grounding verification.
+
+---
+
+## 3. System Architecture & Pipeline
 
 ```text
-[Stage 1: Offline Ingestion]
-  https://www.e2msolutions.com
+═══════════════════════════════════════════════════════════════════════════════
+STAGE 1: OFFLINE CRAWL, EXTRACTION & EMBEDDING (WebHarvest + scripts/ingest-e2m.ts)
+═══════════════════════════════════════════════════════════════════════════════
+  Target Website (https://www.e2msolutions.com)
        │
-       ▼  WebHarvest CrawlEngine (HTTP + Playwright fallback)
-  59 Canonical Pages + 206 Mirrored Visual Assets (public/e2m-clone/)
+       ├──▶ WebHarvest Visual Mirror ──▶ public/e2m-clone/ (HTML, CSS, Fonts, JS, Images)
        │
-       ▼  Structured HTML Extractor (scripts/ingest-e2m.ts)
-  • Strips nav/header/footer chrome
-  • Converts <div class="yes/no"> table cells into explicit Yes/No feature rows
-  • Deduplicates repeated cross-page boilerplate paragraphs
-  • Recursive chunking (~600 tokens, 70-token overlap) -> 552 semantic chunks
-       │
-       ▼  Gemini gemini-embedding-001 (768-dim)
-  data/e2m_knowledge.json (2.2 MB)  ──or──▶  Supabase pgvector + tsvector GIN
+       └──▶ WebHarvest Page Crawl (59 Canonical Pages)
+                 │
+                 ▼  DOM Sanitizer & Table Normalizer (cheerio)
+            • Removes <header>, <footer>, <nav>, <script>, <style>, <svg>
+            • Converts <table> + <div class="yes/no"> into structured Markdown rows
+            • Cross-page SHA-1 paragraph deduplication (>90 chars)
+                 │
+                 ▼  Overlapping Chunker (~600 tokens, 70-token overlap)
+            552 Semantic Chunks (with Source URL, Title, Section Heading)
+                 │
+                 ▼  Gemini gemini-embedding-001 (768-dim, priority-ordered)
+            data/e2m_knowledge.json (2.2 MB)  ──or──▶  Supabase pgvector + GIN tsvector
 
-[Stage 2: Online Query Pipeline — POST /api/chat]
-  User Message + Chat History
+═══════════════════════════════════════════════════════════════════════════════
+STAGE 2: ONLINE RAG & LEAD QUALIFICATION PIPELINE (POST /api/chat)
+═══════════════════════════════════════════════════════════════════════════════
+  User Message + Conversation History (up to 12 turns)
        │
-       ├──▶ 1. Lead Qualification State Machine (lib/salesEngine.ts)
-       │       Extracts agencyType, services, platforms, monthlyHours, monthlyBudgetUsd
-       │       Matches E2M plan & evaluates budgetFit (within_budget / over_budget)
+       ├──▶ [1] Lead Qualification Extractor (lib/salesEngine.ts)
+       │         Extracts: agencyType, servicesNeeded, platforms,
+       │                   monthlyHours, monthlyBudgetUsd, recommendedPlan, budgetFit
        │
-       ├──▶ 2. Cache Lookup (lib/cache.ts)
-       │       SHA-256 key(message + historyTail + provider) -> Upstash Redis / TTL Map
+       ├──▶ [2] Cache Lookup (lib/cache.ts)
+       │         SHA-256 key(normalizedMessage + last4Turns + provider)
+       │         ──▶ Upstash Redis (30m TTL) or In-Memory TTL Map (0–2ms HIT)
        │
-       ├──▶ 3. Context-Aware Hybrid Retrieval (lib/retrieval.ts)
-       │       Builds query from current turn + last 2 user turns + extracted lead signals
-       │       ├── Dense Vector Rank: Cosine similarity (768-dim Gemini embedding)
-       │       ├── Lexical Rank: BM25 (k1=1.5, b=0.75, title/phrase boost)
-       │       └── RRF Fusion (k=60) + Per-URL Diversity Cap (max 2 chunks/URL)
+       ├──▶ [3] Context-Aware Hybrid Retrieval (lib/retrieval.ts)
+       │         Query = message + last 2 user turns + extracted lead keywords
+       │         ├── Vector Rank: Cosine similarity vs 768-dim Gemini embeddings
+       │         ├── Lexical Rank: BM25 (k1=1.5, b=0.75, phrase 1.35x boost)
+       │         └── RRF Fusion (k=60) + Per-URL Diversity Cap (max 2 chunks/URL)
        │
-       ├──▶ 4. Grounded LLM Generation (Groq openai/gpt-oss-120b -> Gemini 2.5 Flash)
-       │       System prompt enforces strict grounding to retrieved chunks & verified plans
+       ├──▶ [4] Grounded Generation (Groq openai/gpt-oss-120b -> Gemini 2.5 Flash)
+       │         Top 4 chunks (trimmed to 1200 chars each) + Lead Profile + Plan Table
        │
-       └──▶ 5. Post-Generation Grounding Check & Human Handoff
-               Verifies numbers ($799, $1,299, $2,099, etc.) & token overlap against context
-               Returns reply + clickable E2M citations + Grounding % + Growth Call CTA
+       └──▶ [5] Grounding Verifier & Handoff (lib/salesEngine.ts)
+                 Checks numeric & token overlap -> Grounding % (high/medium/low)
+                 Returns reply + clickable Citations + Lead Profile + Growth Call CTA
 ```
 
 ---
 
-## 3. Core Algorithms Explained
+## 4. Algorithms Explained (Step-by-Step)
 
-1. **BM25 Lexical Scoring (`lib/retrieval.ts`)**
-   - Parameters: `k1 = 1.5` (term frequency saturation), `b = 0.75` (document length normalization), plus a `1.35x` exact-phrase match boost.
-   - Why: Captures exact E2M terms like `"WordPress"`, `"Shopify"`, `"$1,299"`, `"GEO"`, `"Elementor"`, or `"AI Squad"` that pure embeddings sometimes blur.
-2. **Dense Vector Cosine Similarity (`lib/retrieval.ts`)**
-   - Embeds queries with `gemini-embedding-001` (`outputDimensionality: 768`) and computes cosine similarity against stored chunk vectors.
-   - Why: Captures semantic intent (e.g., *"cheap plan for a small agency"* → `Starter $799/mo`).
-3. **Reciprocal Rank Fusion — RRF (`lib/retrieval.ts`)**
-   - Formula: `score(chunk) = 1 / (60 + rank_vector) + 1 / (60 + rank_bm25)`
-   - Why: Vector cosine scores (`0.6–0.9`) and BM25 scores (`2.0–18.0`) live on incompatible scales. RRF combines their **ranks** instead of raw scores—requiring zero manual weight tuning.
-4. **MMR-Style Page Diversity Cap**
-   - Limits retrieval to at most `2` chunks per source URL so multi-part questions (like *"WordPress + Shopify + pricing"*) pull context from multiple relevant E2M pages instead of 4 chunks from one page.
-5. **Deterministic Lead Qualification & Plan Recommender (`lib/salesEngine.ts`)**
-   - Extracts `platforms`, `monthlyHours`, and `monthlyBudgetUsd` deterministically from the entire user conversation history (so the bot remembers prior turns even when the user asks a short follow-up like *"What if I also need Shopify?"*).
-   - Evaluates against crawled E2M tiers:
-     - **Starter:** `$799/mo` · 15–20 hrs · Any 1 platform
-     - **Standard:** `$1,299/mo` · 30–35 hrs · Any 1 platform
-     - **Pro:** `$2,099/mo` · 50–60 hrs · Any 2 platforms
-     - **Advanced (Best Value):** `$3,999/mo` · 100–120 hrs · Multi-stack dedicated team
-     - **AI Solutions:** AI Strategist Part-time (`$1,999/mo`), Full-time (`$3,999/mo`), AI Squad (`$9,999/mo`)
-     - Discounts: Quarterly (`-10%`), Yearly (`-15%`), No contracts / minimums.
-6. **Anti-Hallucination Grounding Score (`calculateGroundingScore`)**
-   - Normalizes currency formatting (`$1,299` ↔ `$1299`), verifies every numeric claim in the LLM's reply exists in the retrieved context/verified pricing table, and computes a per-sentence grounding percentage (`high` ≥ 75%, `medium` ≥ 50%, `low` < 50%).
+### A. Cross-Page Boilerplate Deduplication & Table Normalization (`scripts/ingest-e2m.ts`)
+- **Table Parsing:** Before removing SVGs/chrome, every `<table>` is parsed row-by-row. Empty icon cells containing `.yes` or `.no` classes become `"Yes (Included)"` / `"No (Not included)"`.
+- **Paragraph Deduplication:** Across 59 pages, repeated marketing/FAQ paragraphs (`> 90` chars) are hashed and stored once via a global `Set<string>`, preventing duplicate boilerplate from dominating top-$K$ retrieval.
+- **Priority Embedding:** Core sales, pricing, WordPress, Shopify, AI Solutions, and Growth Call chunks are ranked first and embedded into `768`-dimensional vectors with `gemini-embedding-001` (staying safely inside free-tier TPM quotas), while BM25 indexes all `552` chunks.
 
----
+### B. BM25 Lexical Scoring (`lib/retrieval.ts`)
+Ranks chunks by exact term relevance with length normalization:
 
-## 4. Interview Q&A Cheat Sheet
+$$\text{BM25}(q, d) = \sum_{t \in q} \text{IDF}(t) \cdot \frac{f(t, d) \cdot (k_1 + 1)}{f(t, d) + k_1 \cdot \left(1 - b + b \cdot \frac{|d|}{\text{avgdl}}\right)}$$
 
-**Q1: Why did you use Hybrid Search (Vector + BM25 + RRF) instead of only Vector Search?**
-> Vector search handles paraphrases and intent well, but in sales/pricing RAG, exact tokens like `"$1,299"`, `"Shopify"`, or `"GoHighLevel"` matter. BM25 guarantees exact matches rank high, and Reciprocal Rank Fusion (`k=60`) merges vector and BM25 rankings cleanly without fragile score-normalization weights.
+- Uses $k_1 = 1.5$ (term frequency saturation), $b = 0.75$ (length normalization), stop-word filtering, double-weighted page titles, and a **$1.35\times$ exact-phrase bonus** when multi-word query phrases appear verbatim.
 
-**Q2: How do you prevent the LLM from hallucinating fake pricing or services?**
-> Three layers: (1) Low temperature (`0.25`) + strict system instructions forbidding unverified prices/SLAs/URLs; (2) Retrieval-first grounding where the prompt only receives verified chunks and exact crawled pricing tables; (3) Post-generation `calculateGroundingScore()` checking numeric claims and token overlap against retrieved context.
+### C. Dense Vector Cosine Similarity (`lib/retrieval.ts`)
+Embeds the context-enriched query into $\mathbb{R}^{768}$ using `gemini-embedding-001` and computes:
 
-**Q3: Why did WebHarvest need custom table parsing during ingestion?**
-> E2M's pricing comparison tables represent Yes/No features using empty `<div class="yes"></div>` and `<div class="no"></div>` CSS icons. Plain text extraction produced blank cells. We used `cheerio` to translate `.yes`/`.no` elements into explicit `"Yes (Included)"` / `"No (Not included)"` Markdown rows before chunking.
+$$\cos(\mathbf{q}, \mathbf{c}) = \frac{\mathbf{q} \cdot \mathbf{c}}{\|\mathbf{q}\| \, \|\mathbf{c}\|}$$
 
-**Q4: How does conversation memory work on short follow-ups like *"What if I also need Shopify?"*?**
-> First, `extractLeadProfile()` aggregates entities across all prior user messages (so WordPress, `30` hours, and `$1,500` budget are preserved). Second, `/api/chat` constructs a context-aware retrieval query combining the latest message, recent user turns, and extracted lead signals before searching. Third, the last 10 turns are passed to the LLM.
+If embedding calls fail or rate-limit at runtime, retrieval degrades gracefully to `lexical-fallback` using BM25 without crashing the chat.
 
-**Q5: How does caching work, and why use both Upstash Redis and an in-memory TTL fallback?**
-> Repeat/common sales queries are hashed (`SHA-256` of normalized query + recent history + provider) and served from Upstash Redis (`setex` 30-min TTL). If Redis credentials aren't configured in a local/demo environment, it falls back seamlessly to a bounded in-memory TTL map (`0–2 ms` latency).
+### D. Reciprocal Rank Fusion — RRF (`lib/retrieval.ts`)
+Because cosine similarity ($[0, 1]$) and BM25 scores ($[0, \infty)$) are on incompatible scales, RRF merges their **rank positions** ($r_{\text{vec}}, r_{\text{bm25}}$ over top-30 candidates each) with smoothing constant $k = 60$:
 
-**Q6: How would you scale this for production at E2M?**
-> Enable Supabase `pgvector` + `tsvector` GIN using the included `supabase/schema.sql` (`hybrid_search_e2m` RPC), configure Upstash Redis for shared serverless caching across Vercel edge/lambda instances, add a scheduled WebHarvest incremental re-crawl webhook to keep pricing/blog chunks fresh, and stream qualified lead JSON directly into E2M's CRM (HubSpot/GoHighLevel) when booking a Growth Call.
+$$\text{RRF}(c) = \frac{1}{60 + r_{\text{vec}}(c)} + \frac{1}{60 + r_{\text{bm25}}(c)}$$
+
+### E. Per-URL Diversity Filtering (MMR-Style Cap)
+When selecting top $K = 4$ chunks for the LLM prompt, at most `2` chunks per canonical URL are kept. This guarantees multi-topic queries (e.g., *"WordPress + Shopify + pricing"*) pull evidence from multiple distinct E2M pages.
+
+### F. Deterministic Lead Qualification & Plan Matching (`lib/salesEngine.ts`)
+Instead of relying solely on LLM memory, `extractLeadProfile()` scans all user turns deterministically using regex/entity rules:
+- Extracts `agencyType`, `servicesNeeded`, `platforms` (WordPress, Shopify, WooCommerce, Webflow, BigCommerce, GoHighLevel, Wix, Duda, Framer), `monthlyHours`, and `monthlyBudgetUsd` (supporting `$1,500`, `1.5k`, etc.).
+- Computes `recommendedPlan`, `budgetFit` (`within_budget` / `over_budget`), `qualificationScore` (`0–100%`), `missingInfo`, and `handoffRecommended`.
+- **Verified Plan Rules:**
+  - **Starter:** `$799/mo` · 15–20 hrs · Any 1 platform
+  - **Standard:** `$1,299/mo` · 30–35 hrs · Any 1 platform
+  - **Pro:** `$2,099/mo` · 50–60 hrs · Any 2 platforms
+  - **Advanced (Best Value):** `$3,999/mo` · 100–120 hrs · Multi-stack dedicated team
+  - **AI Solutions:** AI Strategist Part-time (`$1,999/mo`), Full-time (`$3,999/mo`), AI Squad (`$9,999/mo`)
+
+### G. Post-Generation Grounding Verifier (`calculateGroundingScore`)
+1. Normalizes numbers (`$1,299` $\to$ `1299`) and punctuation across the generated answer and retrieved context.
+2. Verifies every dollar figure / multi-digit number in each declarative sentence exists in the retrieved context or verified plan reference, and requires $\ge 45\%$ token overlap with the context.
+3. Outputs a transparent `score` (`0–100%`) and `level` (`high` / `medium` / `low`) displayed on every assistant response.
 
 ---
 
-## 5. Deploying to Vercel
+## 5. Security, Privacy & Anti-Hallucination Guardrails
 
-1. Import `https://github.com/krishsoni15/E2M` in Vercel (`Framework Preset: Next.js`).
-2. Add **Environment Variables** in Vercel Project Settings:
-   - `GEMINI_API_KEY` *(Required — used for query embeddings & Gemini fallback)*
-   - `GROQ_API_KEY` *(Required — primary fast LLM `openai/gpt-oss-120b`)*
-   - `DEFAULT_LLM_PROVIDER` = `groq` *(Optional)*
-   - `NEXT_PUBLIC_SUPABASE_URL` & `SUPABASE_SERVICE_ROLE_KEY` *(Optional — enables `pgvector` RPC)*
-   - `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN` *(Optional — enables distributed Redis cache)*
-3. Deploy — `next.config.ts` traces `data/e2m_knowledge.json` into `/api/**` automatically, and `scripts/crawl-e2m.ts` has zero external workspace dependencies.
+| Security Layer | Implementation | Why It Matters |
+|---|---|---|
+| **Server-Side Secret Isolation** | `GEMINI_API_KEY`, `GROQ_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `UPSTASH_REDIS_REST_TOKEN` are read exclusively inside Next.js API routes (`app/api/**`) and excluded from git via `.gitignore` (`.env*.local`) | Zero API keys or credentials are ever exposed in client-side JavaScript bundles |
+| **Input Validation & Bounds** | `POST /api/chat` validates payload structure, restricts roles to `user \| assistant`, caps `message` at `2,000` chars, and truncates history to the last `12` turns | Prevents prompt-stuffing DoS, token exhaustion, and malformed role injection |
+| **XSS-Safe Rendering** | [MarkdownText.tsx](file:///home/krish/Desktop/Projects/e2m-ai-sales-assistant/components/MarkdownText.tsx) parses markdown into pure React elements without `dangerouslySetInnerHTML` and only renders `http://` / `https://` links (`rel="noopener noreferrer"`) | Eliminates HTML/script injection (`javascript:` URLs or raw `<script>` tags) from LLM output |
+| **Iframe Link Isolation** | Mirrored links inside `public/e2m-clone/index.html` open external pages in `_blank` with `noopener noreferrer` | Prevents `X-Frame-Options: SAMEORIGIN` errors and tab-nabbing |
+| **Crawler Action & Scope Safety** | WebHarvest's `CrawlPolicy` + `ScopeEnforcer` enforce same-origin boundaries, block destructive routes (`/logout`, `/checkout`, `/stripe/**`, `/billing/cancel`), and `RedirectGuard` checks DNS/redirect hops | Prevents SSRF, open-redirect loops, and accidental state-mutating requests during crawls |
+| **Hallucination & Prompt-Injection Defense** | Strict system prompt boundaries + low temperature (`0.25`) + post-generation numeric/token grounding verification | Prevents fabricated pricing, unauthorized discounts, or unverified claims |
 
 ---
 
-## 6. Running Locally
+## 6. Developer Quickstart (Adapt for Any Website)
 
+Any developer can fork this repository and turn it into an AI sales/support assistant for **any website** in 4 steps:
+
+### Prerequisites
+- Node.js `>= 20`
+- A free [Google AI Studio](https://aistudio.google.com) key (`GEMINI_API_KEY`) and/or [Groq Console](https://console.groq.com) key (`GROQ_API_KEY`)
+
+### Step 1: Clone & Install
 ```bash
+git clone https://github.com/krishsoni15/E2M.git
+cd E2M
 npm install
-cp .env.example .env.local   # Add GEMINI_API_KEY and GROQ_API_KEY
+cp .env.example .env.local
+```
+Edit `.env.local`:
+```env
+GEMINI_API_KEY=your_gemini_key
+GROQ_API_KEY=your_groq_key
+DEFAULT_LLM_PROVIDER=groq
+```
+
+### Step 2: Run Locally (Uses Pre-Indexed E2M Knowledge Base)
+```bash
 npm run build
 PORT=3005 npm run start
 ```
+Open:
+- `http://localhost:3005` — Mirrored website + floating bottom-right AI chat widget
+- `http://localhost:3005/assistant` — Full 2-column Lead Qualification & RAG Telemetry dashboard
 
-Verify end-to-end:
+### Step 3: Verify End-to-End
 ```bash
 VERIFY_BASE_URL=http://127.0.0.1:3005 npx tsx scripts/verify-e2m.ts
 ```
 
-> **Disclaimer:** Unofficial prototype built solely from publicly available E2M Solutions website content for demonstration purposes.
+### Step 4: Customize for Another Website
+1. Update the seed URL in `scripts/crawl-e2m.ts` (or point `WEBHARVEST_CRAWL_DIR` at any WebHarvest crawl output directory).
+2. Run:
+   ```bash
+   npm run crawl
+   npm run ingest
+   ```
+3. Update `VERIFIED_PLAN_TEXT` and `extractLeadProfile()` in `lib/salesEngine.ts` to match your target product tiers and qualification fields.
+4. Optionally replace `public/e2m-clone/` with your own mirrored site (or make `app/page.tsx` render `ChatInterface` directly).
+
+---
+
+## 7. Deploying to Vercel & Optional Supabase / Redis
+
+### Vercel Deployment (Zero-Database Mode — Works Immediately)
+1. Import this repository into [Vercel](https://vercel.com/new) (`Framework Preset: Next.js`).
+2. Add Environment Variables:
+   - `GEMINI_API_KEY` *(Required for query embeddings + Gemini LLM fallback)*
+   - `GROQ_API_KEY` *(Required for fast Groq `openai/gpt-oss-120b` inference)*
+   - `DEFAULT_LLM_PROVIDER=groq` *(Optional)*
+3. Deploy. `next.config.ts` includes `outputFileTracingIncludes: { "/api/**": ["./data/e2m_knowledge.json"] }`, bundling the `2.2 MB` knowledge store into `/api/chat` and `/api/health`.
+
+### Optional Cloud Scale (Supabase `pgvector` + Upstash Redis)
+1. Run `supabase/schema.sql` in your Supabase SQL Editor to create `e2m_pages`, `e2m_chunks` (`vector(768)` HNSW index + `tsv` GIN index), and `hybrid_search_e2m` RRF RPC.
+2. Add `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `UPSTASH_REDIS_REST_URL`, and `UPSTASH_REDIS_REST_TOKEN` to `.env.local` / Vercel. `lib/retrieval.ts` and `lib/cache.ts` switch automatically with zero code changes.
+
+---
+
+## 8. Interview Pitch & Technical Q&A Cheat Sheet
+
+- **Q: Why Hybrid Search (Vector + BM25 + RRF) instead of pure Vector Search?**
+  > Pure embeddings capture intent (*"affordable entry plan"*), while BM25 guarantees exact matches on prices (`$1,299`), hours (`30–35`), and platform names (`Shopify`, `GoHighLevel`). RRF merges rank lists cleanly without fragile score-scaling weights.
+
+- **Q: How did you prevent the LLM from exceeding Groq's 8,000 TPM free-tier limit?**
+  > I capped retrieval context to top `4` diverse chunks at `1,200` chars each (~1,200 context tokens per call), added response caching (`0–2 ms` hits), and implemented automatic failover to `gemini-2.5-flash`.
+
+- **Q: How does conversation memory work when the user asks *"What if I also need Shopify?"*?**
+  > `extractLeadProfile()` aggregates platforms, hours, and budget across all prior turns, `/api/chat` enriches the retrieval query with recent user turns + extracted signals, and the last 10 turns are supplied to the LLM.
+
+- **Q: How do you measure and prevent hallucinations?**
+  > Strict context-only system instructions + temperature `0.25` + `calculateGroundingScore()` verifying every numeric claim and sentence token overlap against retrieved chunks.
+
+---
+
+## Project Structure
+
+```text
+e2m-ai-sales-assistant/
+├── app/
+│   ├── page.tsx                  # Mirrored E2M site + floating bottom-right AI widget
+│   ├── assistant/page.tsx        # Full 2-column chat + live Lead Qualification & RAG UI
+│   └── api/
+│       ├── chat/route.ts         # Hybrid RAG + lead extraction + LLM + caching endpoint
+│       └── health/route.ts       # Knowledge base & provider health diagnostics
+├── components/
+│   ├── FloatingChatWidget.tsx    # Bottom-right animated chat widget
+│   ├── ChatInterface.tsx         # Full-page assistant UI (/assistant)
+│   ├── LeadSidebar.tsx           # Live lead score, plan matcher & RAG telemetry
+│   ├── E2MLogo.tsx               # Official E2M SVG mark
+│   └── MarkdownText.tsx          # XSS-safe markdown & auto-link renderer
+├── lib/
+│   ├── retrieval.ts              # Gemini 768d vector + BM25 + RRF + Supabase RPC
+│   ├── salesEngine.ts            # Lead qualification, plan matcher, LLM failover & grounding
+│   ├── cache.ts                  # Upstash Redis + in-memory TTL cache
+│   └── types.ts                  # Shared TypeScript interfaces
+├── scripts/
+│   ├── crawl-e2m.ts              # Standalone crawler (+ optional WebHarvest hook)
+│   ├── ingest-e2m.ts             # DOM/table extractor, deduplicator, chunker & embedder
+│   └── verify-e2m.ts             # Automated E2E conversation, cache & grounding test suite
+├── supabase/schema.sql           # Production pgvector + tsvector hybrid_search_e2m SQL
+├── data/e2m_knowledge.json       # Crawled & indexed E2M knowledge base (59 pages, 552 chunks)
+└── public/e2m-clone/             # WebHarvest visual mirror of e2msolutions.com (206 assets)
+```
+
+> **Disclaimer:** Unofficial prototype built for demonstration and educational purposes using publicly available website content from E2M Solutions.
