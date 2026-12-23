@@ -3,9 +3,9 @@
 import React from 'react';
 
 function renderInline(text: string): React.ReactNode[] {
-  // Handle **bold**, `code`, and markdown links [label](url)
+  // Handle **bold**, `code`, markdown links [label](url), and bare https:// URLs
   const parts: React.ReactNode[] = [];
-  const regex = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)]+\))/g;
+  const regex = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)]+\)|https?:\/\/[^\s)<>]+)/g;
   let lastIdx = 0;
   let match: RegExpExecArray | null;
 
@@ -46,6 +46,25 @@ function renderInline(text: string): React.ReactNode[] {
       } else {
         parts.push(token);
       }
+    } else if (token.startsWith('http://') || token.startsWith('https://')) {
+      const cleanUrl = token.replace(/[.,?!:;]+$/, '');
+      const trailing = token.slice(cleanUrl.length);
+      const label = cleanUrl.includes('book-a-growth-call')
+        ? 'Book a Growth Call'
+        : cleanUrl.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+      parts.push(
+        <React.Fragment key={match.index}>
+          <a
+            href={cleanUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-[#1638FB] underline decoration-[#1638FB]/40 underline-offset-2 hover:text-[#0726D9]"
+          >
+            {label}
+          </a>
+          {trailing}
+        </React.Fragment>
+      );
     }
     lastIdx = regex.lastIndex;
   }

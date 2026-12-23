@@ -32,6 +32,13 @@ const STARTER_CHIPS = [
   'Compare Standard vs Pro pricing plans.',
 ];
 
+function formatCompactPlan(plan: string): string {
+  // e.g. "Standard ($1,299/mo · 30–35 hrs · 1 platform)" -> "Standard · $1,299/mo"
+  const m = plan.match(/^([^(]+)\(([^·)]+)/);
+  if (m) return `${m[1].trim()} · ${m[2].trim()}`;
+  return plan;
+}
+
 export function FloatingChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<UIMessage[]>([]);
@@ -118,36 +125,38 @@ export function FloatingChatWidget() {
     <div className="fixed right-3 bottom-3 z-50 flex flex-col items-end gap-3 font-sans sm:right-5 sm:bottom-5">
       {/* Floating Chat Window */}
       {isOpen && (
-        <div className="animate-widget-in flex h-[min(600px,calc(100dvh-92px))] w-[min(420px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl border border-[#DCE0E8] bg-white/98 shadow-[0_24px_70px_rgba(10,16,32,0.28)] backdrop-blur-xl">
+        <div className="animate-widget-in flex h-[min(660px,calc(100dvh-92px))] w-[min(460px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl border border-[#DCE0E8] bg-white/98 shadow-[0_24px_70px_rgba(10,16,32,0.28)] backdrop-blur-xl">
           {/* E2M Signature Top Gradient Line */}
-          <div className="h-[3px] w-full bg-gradient-to-r from-[#F35700] via-[#1638FB] to-[#F35700]" />
+          <div className="h-[3px] w-full shrink-0 bg-gradient-to-r from-[#F35700] via-[#1638FB] to-[#F35700]" />
 
-          {/* Header */}
-          <div className="flex items-center justify-between bg-gradient-to-r from-[#14161B] via-[#1C1C1C] to-[#181E32] px-4 py-3 text-white">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 p-1 ring-1 ring-white/15">
+          {/* Clean Single-Line Header */}
+          <div className="flex shrink-0 items-center justify-between gap-2 bg-gradient-to-r from-[#14161B] via-[#1C1C1C] to-[#181E32] px-4 py-3 text-white">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 p-1.5 ring-1 ring-white/15">
                 <E2MLogo className="h-6 w-6 text-white" />
               </div>
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-sm font-bold leading-none tracking-tight">E2M Sales AI</span>
-                  <span className="rounded-full border border-[#F35700]/40 bg-[#F35700]/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#FF9259]">
-                    Unofficial Prototype
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="whitespace-nowrap text-sm font-bold leading-none tracking-tight">
+                    E2M Sales AI
+                  </span>
+                  <span className="whitespace-nowrap rounded-full border border-[#F35700]/40 bg-[#F35700]/20 px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wider text-[#FF9259]">
+                    Prototype
                   </span>
                 </div>
-                <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-white/70">
-                  <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-                  <span>Hybrid RAG · Plan Matcher</span>
+                <p className="mt-1 flex items-center gap-1.5 truncate text-[11px] text-white/70">
+                  <span className="inline-block h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-emerald-400" />
+                  <span className="truncate">Unofficial Prototype · Hybrid RAG</span>
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className="flex shrink-0 items-center gap-1">
               <button
                 type="button"
                 onClick={() => setProvider((p) => (p === 'groq' ? 'gemini' : 'groq'))}
                 title="Switch LLM provider (Groq / Gemini)"
-                className="mr-1 cursor-pointer rounded-md border border-white/15 bg-white/10 px-2 py-1 font-mono text-[10px] font-semibold text-white/90 transition hover:border-white/30 hover:bg-white/20"
+                className="mr-0.5 cursor-pointer rounded-md border border-white/15 bg-white/10 px-2 py-1 font-mono text-[10.5px] font-semibold text-white/90 transition hover:border-white/30 hover:bg-white/20"
               >
                 {provider === 'groq' ? 'Groq' : 'Gemini'}
               </button>
@@ -179,17 +188,17 @@ export function FloatingChatWidget() {
             </div>
           </div>
 
-          {/* Live Lead Summary Strip */}
+          {/* Clean Lead Summary Strip */}
           {leadProfile && leadProfile.recommendedPlan && (
-            <div className="animate-msg-in flex items-center justify-between gap-2 border-b border-[#E7EAF2] bg-gradient-to-r from-[#F4F6FF] to-[#FFF6F1] px-3.5 py-2 text-[11px]">
+            <div className="animate-msg-in flex shrink-0 items-center justify-between gap-2 border-b border-[#E7EAF2] bg-gradient-to-r from-[#F4F6FF] to-[#FFF6F1] px-4 py-2 text-xs">
               <span className="truncate font-semibold text-[#1638FB]">
-                Match: {leadProfile.recommendedPlan.split('·')[0].trim()}
+                Match: {formatCompactPlan(leadProfile.recommendedPlan)}
               </span>
               <a
                 href={GROWTH_CALL_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md bg-[#F35700] px-2.5 py-0.5 font-bold text-white shadow-2xs transition hover:bg-[#D94D00]"
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md bg-[#F35700] px-2.5 py-1 text-[11px] font-bold text-white shadow-2xs transition hover:bg-[#D94D00]"
               >
                 <span>Growth Call</span>
                 <ArrowUpRight className="h-3 w-3" />
@@ -198,27 +207,27 @@ export function FloatingChatWidget() {
           )}
 
           {/* Messages */}
-          <div ref={scrollRef} className="flex-1 space-y-3.5 overflow-y-auto bg-[#F7F8FB] px-3.5 py-4">
+          <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto bg-[#F7F8FB] px-4 py-4">
             {messages.length === 0 ? (
-              <div className="animate-msg-in space-y-3">
+              <div className="animate-msg-in space-y-3.5">
                 <div className="flex items-start gap-2.5">
                   <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1C1C1C] p-1 text-white shadow-2xs">
                     <E2MLogo className="h-5 w-5 text-white" />
                   </div>
-                  <div className="rounded-2xl rounded-tl-sm border border-[#E4E6EB] bg-white px-3.5 py-2.5 text-[13px] leading-relaxed text-[#2A2E37] shadow-2xs">
+                  <div className="rounded-2xl rounded-tl-sm border border-[#E4E6EB] bg-white px-4 py-3 text-[13.5px] leading-relaxed text-[#2A2E37] shadow-2xs">
                     Hi! I&apos;m E2M&apos;s AI Sales Assistant (unofficial prototype). Tell me what
                     services or platforms your agency needs, your monthly hours, and budget — I&apos;ll
                     match the right plan with verified links.
                   </div>
                 </div>
 
-                <div className="space-y-1.5 pl-9">
+                <div className="space-y-2 pl-9">
                   {STARTER_CHIPS.map((chip) => (
                     <button
                       key={chip}
                       type="button"
                       onClick={() => sendMessage(chip)}
-                      className="group flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-[#E4E6EB] bg-white px-3 py-2 text-left text-xs font-medium text-[#1C1C1C] shadow-2xs transition-all duration-150 hover:-translate-y-0.5 hover:border-[#1638FB]/50 hover:text-[#1638FB] hover:shadow-xs"
+                      className="group flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-[#E4E6EB] bg-white px-3.5 py-2.5 text-left text-[12.5px] font-medium text-[#1C1C1C] shadow-2xs transition-all duration-150 hover:-translate-y-0.5 hover:border-[#1638FB]/50 hover:text-[#1638FB] hover:shadow-xs"
                     >
                       <span>{chip}</span>
                       <ArrowUpRight className="h-3.5 w-3.5 shrink-0 opacity-50 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
@@ -230,7 +239,7 @@ export function FloatingChatWidget() {
               messages.map((msg) => (
                 <div
                   key={msg.id}
-                  className={`animate-msg-in flex gap-2 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                  className={`animate-msg-in flex gap-2.5 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
                   {msg.role === 'assistant' && (
                     <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1C1C1C] p-1 text-white shadow-2xs">
@@ -239,7 +248,7 @@ export function FloatingChatWidget() {
                   )}
 
                   <div
-                    className={`max-w-[84%] rounded-2xl px-3.5 py-2.5 text-[13px] ${
+                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-[13.5px] ${
                       msg.role === 'user'
                         ? 'rounded-tr-sm bg-gradient-to-br from-[#1638FB] to-[#0D2AE0] text-white shadow-xs'
                         : 'rounded-tl-sm border border-[#E4E6EB] bg-white text-[#1C1C1C] shadow-2xs'
@@ -249,12 +258,12 @@ export function FloatingChatWidget() {
                       <p className="leading-relaxed">{msg.content}</p>
                     ) : (
                       <>
-                        <div className="[&_li]:text-[13px] [&_p]:text-[13px]">
+                        <div className="[&_li]:text-[13.5px] [&_p]:text-[13.5px]">
                           <MarkdownText content={msg.content} />
                         </div>
 
                         {msg.grounding && (
-                          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] text-[#666666]">
+                          <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[10.5px] text-[#666666]">
                             <span
                               className={`rounded px-1.5 py-0.5 font-mono font-semibold ${
                                 msg.grounding.level === 'high'
@@ -272,16 +281,16 @@ export function FloatingChatWidget() {
                         )}
 
                         {msg.citations && msg.citations.length > 0 && (
-                          <div className="mt-2 flex flex-wrap gap-1 border-t border-[#F0F2F5] pt-2">
+                          <div className="mt-2 flex flex-wrap gap-1.5 border-t border-[#F0F2F5] pt-2">
                             {msg.citations.slice(0, 3).map((cite) => (
                               <a
                                 key={cite.id}
                                 href={cite.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#E4E6EB] bg-[#F8F9FB] px-2 py-0.5 text-[10.5px] font-medium text-[#333333] transition hover:border-[#1638FB] hover:text-[#1638FB]"
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#E4E6EB] bg-[#F8F9FB] px-2 py-0.5 text-[11px] font-medium text-[#333333] transition hover:border-[#1638FB] hover:text-[#1638FB]"
                               >
-                                <span className="max-w-[135px] truncate">{cite.title}</span>
+                                <span className="max-w-[165px] truncate">{cite.title}</span>
                                 <ExternalLink className="h-2.5 w-2.5 shrink-0" />
                               </a>
                             ))}
@@ -293,7 +302,7 @@ export function FloatingChatWidget() {
                             href={GROWTH_CALL_URL}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="mt-2.5 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#F35700] px-3 py-1.5 text-[11.5px] font-bold text-white shadow-xs transition hover:bg-[#D94D00]"
+                            className="mt-2.5 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#F35700] px-3 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#D94D00]"
                           >
                             <span>Book a 30-Min Growth Call</span>
                             <ArrowUpRight className="h-3.5 w-3.5" />
@@ -330,17 +339,17 @@ export function FloatingChatWidget() {
             )}
           </div>
 
-          {/* Suggested Follow-ups */}
+          {/* Clean Wrapping Follow-up Chips (No Horizontal Scrollbar) */}
           {latestAssistant?.suggestedFollowUps &&
             latestAssistant.suggestedFollowUps.length > 0 &&
             !loading && (
-              <div className="flex gap-1.5 overflow-x-auto border-t border-[#ECEEF2] bg-white px-3 py-2">
+              <div className="flex shrink-0 flex-wrap gap-1.5 border-t border-[#ECEEF2] bg-white px-3.5 py-2.5">
                 {latestAssistant.suggestedFollowUps.slice(0, 2).map((q) => (
                   <button
                     key={q}
                     type="button"
                     onClick={() => sendMessage(q)}
-                    className="shrink-0 cursor-pointer rounded-full border border-[#E4E6EB] bg-[#F8F9FB] px-2.5 py-1 text-[11px] font-medium text-[#333333] transition hover:border-[#1638FB] hover:bg-[#1638FB]/5 hover:text-[#1638FB]"
+                    className="cursor-pointer rounded-full border border-[#E4E6EB] bg-[#F8F9FB] px-3 py-1 text-left text-[11px] font-medium text-[#333333] transition hover:border-[#1638FB] hover:bg-[#1638FB]/5 hover:text-[#1638FB]"
                   >
                     {q}
                   </button>
@@ -354,16 +363,16 @@ export function FloatingChatWidget() {
               e.preventDefault();
               sendMessage();
             }}
-            className="border-t border-[#E4E6EB] bg-white p-2.5"
+            className="shrink-0 border-t border-[#E4E6EB] bg-white p-3"
           >
-            <div className="flex items-center gap-1.5 rounded-xl border border-[#D8DCE3] bg-[#F8F9FB] px-3 py-1.5 transition focus-within:border-[#1638FB] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#1638FB]/15">
+            <div className="flex items-center gap-2 rounded-xl border border-[#D8DCE3] bg-[#F8F9FB] px-3.5 py-2 transition focus-within:border-[#1638FB] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#1638FB]/15">
               <input
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Ask about services, hours, or plans..."
                 disabled={loading}
-                className="flex-1 bg-transparent text-[13px] text-[#1C1C1C] placeholder:text-[#8A909E] focus:outline-none"
+                className="flex-1 bg-transparent text-[13.5px] text-[#1C1C1C] placeholder:text-[#8A909E] focus:outline-none"
               />
               <button
                 type="submit"
