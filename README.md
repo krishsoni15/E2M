@@ -17,13 +17,14 @@
 ## Table of Contents
 
 1. [Why I Built This & What Problem It Solves](#1-why-i-built-this--what-problem-it-solves)
-2. [How It Combines WebHarvest + VectorMind](#2-how-it-combines-webharvest--vectormind)
-3. [System Architecture & Pipeline](#3-system-architecture--pipeline)
-4. [Algorithms Explained (Step-by-Step)](#4-algorithms-explained-step-by-step)
-5. [Security, Privacy & Anti-Hallucination Guardrails](#5-security-privacy--anti-hallucination-guardrails)
-6. [Developer Quickstart (Adapt for Any Website)](#6-developer-quickstart-adapt-for-any-website)
-7. [Deploying to Vercel & Optional Supabase / Redis](#7-deploying-to-vercel--optional-supabase--redis)
-8. [Interview Pitch & Technical Q&A Cheat Sheet](#8-interview-pitch--technical-qa-cheat-sheet)
+2. [How It Learns & Answers (RAG vs Fine-Tuning)](#2-how-it-learns--answers-rag-vs-fine-tuning)
+3. [How It Combines WebHarvest + VectorMind](#3-how-it-combines-webharvest--vectormind)
+4. [System Architecture & Pipeline](#4-system-architecture--pipeline)
+5. [Algorithms Explained (Step-by-Step)](#5-algorithms-explained-step-by-step)
+6. [Security, Privacy & Anti-Hallucination Guardrails](#6-security-privacy--anti-hallucination-guardrails)
+7. [Developer Quickstart (Adapt for Any Website)](#7-developer-quickstart-adapt-for-any-website)
+8. [Deploying to Vercel & Optional Supabase / Redis](#8-deploying-to-vercel--optional-supabase--redis)
+9. [Interview Pitch & Technical Q&A Cheat Sheet](#9-interview-pitch--technical-qa-cheat-sheet)
 
 ---
 
@@ -49,7 +50,29 @@ Static pricing tables force visitors to read multiple service pages, manually cr
 
 ---
 
-## 2. How It Combines WebHarvest + VectorMind
+## 2. How It Learns & Answers (RAG vs Fine-Tuning)
+
+> **Short Interview Answer:** *We did **not** train or fine-tune custom model weights. Instead, the assistant uses **Retrieval-Augmented Generation (RAG)** + **In-Context Learning** on top of pre-trained foundation models (`Groq openai/gpt-oss-120b` and `Gemini 2.5 Flash`).*
+
+### Why RAG Instead of Fine-Tuning?
+- **Live Up-to-Date Facts:** When E2M updates pricing, plans, or services, you simply re-run `npm run crawl && npm run ingest` (~2 minutes) instead of retraining model weights.
+- **Verifiable Citations:** RAG retrieves the exact source chunks and URLs so every answer links back to real `e2msolutions.com` pages.
+- **Lower Hallucination Risk:** Fine-tuning bakes static patterns into weights; RAG grounds each answer in retrieved evidence at inference time.
+
+### How It "Learns" the Website (Offline Indexing)
+1. **Crawl:** WebHarvest crawls `59` canonical E2M pages (`scripts/ingest-e2m.ts`).
+2. **Parse & Clean:** Removes navigation/footer boilerplate, turns `<div class="yes/no">` pricing tables into explicit `Yes (Included)` / `No (Not included)` text, and deduplicates repeated paragraphs.
+3. **Chunk & Embed:** Splits pages into `552` overlapping chunks (`~600` tokens each) and embeds priority sales/pricing/AI chunks into `768`-dim vectors via `gemini-embedding-001` (stored in `data/e2m_knowledge.json` or Supabase `pgvector`).
+
+### How It Answers a User Question (Runtime Inference)
+1. **Remember & Qualify (`extractLeadProfile`):** Reads all user turns so far to extract platforms (`WordPress`, `Shopify`), hours (`30`), and budget (`$1,500`), and matches the right plan tier.
+2. **Search (`hybridSearchE2M`):** Runs both **Vector Cosine Similarity** + **BM25 Keyword Search** across the `552` chunks, fusing rankings with **Reciprocal Rank Fusion (`k=60`)** to select the top `4` diverse chunks.
+3. **Prompt & Generate (`generateSalesReply`):** Sends the system instructions + verified pricing summary + retrieved `4` chunks + last `10` conversation turns to Groq (`openai/gpt-oss-120b`) or Gemini (`gemini-2.5-flash`) at low temperature (`0.25`).
+4. **Verify & Cite (`calculateGroundingScore`):** Checks that prices/numbers and claims match the retrieved E2M context, attaches clickable source URLs, and surfaces a **Book a Growth Call** handoff button when appropriate.
+
+---
+
+## 3. How It Combines WebHarvest + VectorMind
 
 This repository brings together architectural patterns from two of my earlier projects:
 
@@ -64,7 +87,7 @@ This repository brings together architectural patterns from two of my earlier pr
 
 ---
 
-## 3. System Architecture & Pipeline
+## 4. System Architecture & Pipeline
 
 ```text
 ═══════════════════════════════════════════════════════════════════════════════
@@ -116,7 +139,7 @@ STAGE 2: ONLINE RAG & LEAD QUALIFICATION PIPELINE (POST /api/chat)
 
 ---
 
-## 4. Algorithms Explained (Step-by-Step)
+## 5. Algorithms Explained (Step-by-Step)
 
 ### A. Cross-Page Boilerplate Deduplication & Table Normalization (`scripts/ingest-e2m.ts`)
 - **Table Parsing:** Before removing SVGs/chrome, every `<table>` is parsed row-by-row. Empty icon cells containing `.yes` or `.no` classes become `"Yes (Included)"` / `"No (Not included)"`.
@@ -163,7 +186,7 @@ Instead of relying solely on LLM memory, `extractLeadProfile()` scans all user t
 
 ---
 
-## 5. Security, Privacy & Anti-Hallucination Guardrails
+## 6. Security, Privacy & Anti-Hallucination Guardrails
 
 | Security Layer | Implementation | Why It Matters |
 |---|---|---|
@@ -176,7 +199,7 @@ Instead of relying solely on LLM memory, `extractLeadProfile()` scans all user t
 
 ---
 
-## 6. Developer Quickstart (Adapt for Any Website)
+## 7. Developer Quickstart (Adapt for Any Website)
 
 Any developer can fork this repository and turn it into an AI sales/support assistant for **any website** in 4 steps:
 
@@ -224,7 +247,7 @@ VERIFY_BASE_URL=http://127.0.0.1:3005 npx tsx scripts/verify-e2m.ts
 
 ---
 
-## 7. Deploying to Vercel & Optional Supabase / Redis
+## 8. Deploying to Vercel & Optional Supabase / Redis
 
 ### Vercel Deployment (Zero-Database Mode — Works Immediately)
 1. Import this repository into [Vercel](https://vercel.com/new) (`Framework Preset: Next.js`).
@@ -240,7 +263,7 @@ VERIFY_BASE_URL=http://127.0.0.1:3005 npx tsx scripts/verify-e2m.ts
 
 ---
 
-## 8. Interview Pitch & Technical Q&A Cheat Sheet
+## 9. Interview Pitch & Technical Q&A Cheat Sheet
 
 - **Q: Why Hybrid Search (Vector + BM25 + RRF) instead of pure Vector Search?**
   > Pure embeddings capture intent (*"affordable entry plan"*), while BM25 guarantees exact matches on prices (`$1,299`), hours (`30–35`), and platform names (`Shopify`, `GoHighLevel`). RRF merges rank lists cleanly without fragile score-scaling weights.
