@@ -1,0 +1,16 @@
+<svg version="1.2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+	<defs>
+		<clipPath clipPathUnits="userSpaceOnUse" id="cp1">
+			<path d="m0 0h24v24h-24z"/>
+		</clipPath>
+	</defs>
+	<style>
+		.s0 { fill: none;stroke: #1638fb;stroke-linecap: round;stroke-linejoin: round;stroke-width: 2 } 
+	</style>
+	<g id="Clip-Path" clip-path="url(#cp1)">
+		<g>
+			<path class="s0" d="m6 18.38l11.61-11.39"/>
+			<path class="s0" d="m8.61 6h9.75v9.75"/>
+		</g>
+	</g>
+</svg>

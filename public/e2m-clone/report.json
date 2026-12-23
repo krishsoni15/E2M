@@ -1,0 +1,72 @@
+{
+  "seedUrl": "https://www.e2msolutions.com/",
+  "mode": "balanced",
+  "scope": {
+    "mode": "single-page",
+    "maxDepth": 0,
+    "allowedDomains": [
+      "www.e2msolutions.com"
+    ],
+    "blockedDomains": [
+      "facebook.com",
+      "twitter.com",
+      "x.com",
+      "instagram.com",
+      "linkedin.com",
+      "youtube.com",
+      "google.com",
+      "accounts.google.com",
+      "apple.com"
+    ],
+    "allowedPaths": [],
+    "blockedPaths": [
+      "/logout",
+      "/signout",
+      "/sign-out",
+      "/log-out",
+      "/auth/logout",
+      "/auth/signout",
+      "/account/delete",
+      "/delete-account",
+      "/checkout",
+      "/cart/checkout",
+      "/pay",
+      "/stripe/**",
+      "/billing/cancel"
+    ],
+    "blockDestructiveActions": true
+  },
+  "captureRules": {
+    "html": true,
+    "css": true,
+    "js": true,
+    "images": true,
+    "fonts": true,
+    "video": true,
+    "audio": false,
+    "documents": false,
+    "threed": false,
+    "apiMetadata": false,
+    "screenshots": false,
+    "sourceMaps": false
+  },
+  "counters": {
+    "pages": 1,
+    "assets": 206,
+    "bytes": 23574817,
+    "errors": 0,
+    "currentDepth": 0,
+    "startTime": 1798051981712,
+    "pagesFound": 1,
+    "pagesDownloaded": 1,
+    "assetsFound": 206,
+    "assetsDownloaded": 206,
+    "bytesDownloaded": 23574817,
+    "errorsCount": 0,
+    "maxDepth": 0
+  },
+  "durationMs": 39380,
+  "completedAt": "2026-12-23T18:53:41.092Z",
+  "screenshots": {},
+  "apiEndpointsCount": 0
+}

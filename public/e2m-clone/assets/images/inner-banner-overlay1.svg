@@ -1,0 +1,31 @@
+<svg width="1440" height="792" viewBox="0 0 1440 792" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_2957_16558)">
+<g opacity="0.6" filter="url(#filter0_f_2957_16558)">
+<ellipse cx="1055" cy="542.725" rx="338" ry="355.506" fill="#1638FB"/>
+</g>
+<foreignObject x="619" y="314" width="756" height="498"><div xmlns="http://www.w3.org/1999/xhtml" style="backdrop-filter:blur(10px);clip-path:url(#bgblur_1_2957_16558_clip_path);height:100%;width:100%"></div></foreignObject><g filter="url(#filter1_f_2957_16558)" data-figma-bg-blur-radius="20">
+<rect x="639" y="334" width="716" height="458" fill="url(#paint0_radial_2957_16558)" fill-opacity="0.01"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_f_2957_16558" x="117" y="-412.781" width="1876" height="1911.01" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="300" result="effect1_foregroundBlur_2957_16558"/>
+</filter>
+<filter id="filter1_f_2957_16558" x="619" y="314" width="756" height="498" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="6" result="effect1_foregroundBlur_2957_16558"/>
+</filter>
+<clipPath id="bgblur_1_2957_16558_clip_path" transform="translate(-619 -314)"><rect x="639" y="334" width="716" height="458"/>
+</clipPath><radialGradient id="paint0_radial_2957_16558" cx="0" cy="0" r="1" gradientTransform="matrix(107.903 412.534 -993.618 138.944 1090.27 461.705)" gradientUnits="userSpaceOnUse">
+<stop stop-color="white" stop-opacity="0"/>
+<stop offset="0.387141" stop-color="white" stop-opacity="0"/>
+<stop offset="1" stop-color="white"/>
+</radialGradient>
+<clipPath id="clip0_2957_16558">
+<rect width="1440" height="792" fill="white"/>
+</clipPath>
+</defs>
+</svg>
